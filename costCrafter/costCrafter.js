@@ -9,6 +9,7 @@
 	the ingredientList'range should end at the "zzzEND" cell for now, but later on you can make a flexible range or something
 */
 var recursionSteps = 0;
+const baseIngredient = new Map();
 
 async function costCrafter(recipeCell, ingredientList, recipeList, recipeYield, limit){
 	const temp = recipeCell.split(", ");
@@ -58,8 +59,30 @@ async function costCrafter(recipeCell, ingredientList, recipeList, recipeYield, 
 			result[1] = result[1].concat(", ", e[1]);
 		}
 		result[1] = result[1].slice(2); // remove the first comma
-		if(limit == 10)// if this function is the original function and not being recursive, add the [] for a google sheet row, otherwise leave it plain for ingredientSearcher
-			return [result];
+
+		if(limit == 10){// if this function is the original function and not being recursive, add the [] for a google sheet row, otherwise leave it plain for ingredientSearcher
+
+    //baseIngredient list at the end
+      const baseStringArr = [], grandResult = [result,[0,0]];
+
+      baseIngredient.forEach((value, key, map) => {
+        baseStringArr.push(`${key} x ${value},`)
+      });
+
+      grandResult[1][0] = "total ingredients:";
+      //grandResult[1][1] = "".concat(" ", ...baseStringArr, " (done)"); // only adds 1 space smh
+      var tempBase = "";
+      for(var i = 0; i < baseStringArr.length;i++){
+        if(i == 0)
+          tempBase = baseStringArr[0];
+        else
+          tempBase = tempBase.concat(" ", baseStringArr[i]);
+      }
+      tempBase = tempBase.concat(" ", "done!");
+      grandResult[1][1] = tempBase;
+
+			return grandResult;
+    }
 		else
 			return result;
 	});
@@ -119,6 +142,14 @@ async function ingredientSearcher(obj, ingredientList, recipeList, limit, markip
       so I'd put it before both areas, or make a function for that area before the conditions
     */
 		result[1] = result[1].concat(obj.amount, " x ", ingredientInfo[0], ")");
+
+    // list as a base ingredient and add to the map
+    if(baseIngredient.has(ingredientInfo[0])){
+      var tempAmount = baseIngredient.get(ingredientInfo[0]);
+      baseIngredient.set(ingredientInfo[0], obj.amount+tempAmount);
+    }
+    else
+      baseIngredient.set(ingredientInfo[0], obj.amount);
 	}
 	
 	return new Promise((resolve)=>{
